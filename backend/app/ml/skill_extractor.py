@@ -12,19 +12,8 @@ _SKILL_PATTERN = re.compile(r"\b(skill|experience with|proficient in|knowledge o
 
 
 def get_nlp():
-    """Load spaCy model once globally. Call at app startup or first use."""
-    global _nlp
-    if _nlp is None:
-        import spacy
-        from app.config import get_settings
-        model_name = get_settings().spacy_model_name
-        try:
-            _nlp = spacy.load(model_name)
-        except OSError:
-            # Fallback: download if not present
-            spacy.cli.download(model_name)
-            _nlp = spacy.load(model_name)
-    return _nlp
+    # Deprecated: NLP logic is entirely moved to HuggingFace API.
+    pass
 
 
 def _extract_skills_hf_llm(text: str) -> set[str]:
@@ -100,18 +89,7 @@ def extract_skills(text: str) -> set[str]:
             if token and len(token) > 1:
                 skills.add(token)
 
-    # 2) spaCy: noun chunks and relevant entities
-    nlp = get_nlp()
-    doc = nlp(text[:100000])  # cap length for perf
-    for chunk in doc.noun_chunks:
-        token = _normalize_skill(chunk.text)
-        if token and 2 <= len(token) <= 50:
-            skills.add(token)
-    for ent in doc.ents:
-        if ent.label_ in ("ORG", "PRODUCT", "GPE", "WORK_OF_ART"):
-            token = _normalize_skill(ent.text)
-            if token and 2 <= len(token) <= 50:
-                skills.add(token)
+    # 2) No longer using spaCy noun chunks; relies entirely on HF LLM or explicit Regex.
 
     return skills
 

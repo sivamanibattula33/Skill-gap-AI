@@ -15,8 +15,6 @@ from app.config import get_settings
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Load NLP model once at startup."""
-    from app.ml.skill_extractor import get_nlp
-    get_nlp()
     yield
     # Optional: cleanup thread pool, Redis, etc.
 
