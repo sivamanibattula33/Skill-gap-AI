@@ -1,0 +1,40 @@
+# SkillGap AI - Local stack: backend + Redis (+ optional Postgres)
+# Run: docker-compose up -d
+# Backend: http://localhost:8000
+# Frontend: run separately (npm run dev) and point to backend or use same host with proxy
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql+asyncpg://skillgap:skillgap@postgres:5432/skillgap
+    depends_on:
+      - redis
+      - postgres
+    volumes:
+      - ./backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: skillgap
+      POSTGRES_PASSWORD: skillgap
+      POSTGRES_DB: skillgap
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata: {}
