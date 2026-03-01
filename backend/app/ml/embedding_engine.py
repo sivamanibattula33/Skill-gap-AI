@@ -10,25 +10,7 @@ import numpy as np
 from app.config import get_settings
 from app.utils.exceptions import EmbeddingError
 
-# Single global model instance; loaded lazily in get_model()
-_model = None
-
-
-def get_model():
-    """
-    Load sentence-transformers model once globally.
-    Optimize: Load at app startup (e.g. lifespan) so first request doesn't pay cold cost.
-    """
-    global _model
-    if _model is None:
-        from sentence_transformers import SentenceTransformer
-        model_name = get_settings().embedding_model_name
-        try:
-            _model = SentenceTransformer(model_name)
-        except Exception as e:
-            raise EmbeddingError(f"Failed to load embedding model '{model_name}': {e}") from e
-    return _model
-
+# Hugging Face API is used exclusively for embeddings.
 
 def encode(texts: List[str], batch_size: int | None = None) -> np.ndarray:
     """
@@ -76,24 +58,14 @@ def encode(texts: List[str], batch_size: int | None = None) -> np.ndarray:
                 
                 return arr
             else:
-                print(f"HF API Failed with {response.status_code}. Falling back to local model.")
+                raise EmbeddingError(f"HF API Failed with {response.status_code}. Local fallback disabled.")
         except requests.exceptions.Timeout:
-            print("HF API timed out after 8 seconds. Falling back to local model.")
+            raise EmbeddingError("HF API timed out after 8 seconds. Local fallback disabled.")
         except Exception as e:
-            print(f"HF API Exception: {e}. Falling back to local model.")
-
-    model = get_model()
-    try:
-        embeddings = model.encode(
-            texts,
-            batch_size=size,
-            show_progress_bar=False,
-            convert_to_numpy=True,
-            normalize_embeddings=True,
-        )
-    except Exception as e:
-        raise EmbeddingError(f"Encode failed: {e}") from e
-    return np.asarray(embeddings, dtype=np.float32)
+            raise EmbeddingError(f"HF API Exception: {e}. Local fallback disabled.")
+    else:
+        raise EmbeddingError("HUGGINGFACE_API_KEY environment variable is required for embeddings.")
+    return np.asarray([], dtype=np.float32)
 
 
 def encode_single(text: str) -> np.ndarray:
